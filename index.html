@@ -2312,7 +2312,9 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     set('#aiItems', s.items); set('#aiOut', s.out.length);
     set('#aiOffers', s.offers.length); set('#aiOrders', s.orders);
     var hint = $('#aiHint');
-    if (hint) hint.textContent = AI_URL ? 'متصل — بيجاوب من بيانات المحل اللي على الجهاز.' : 'لسه مش متوصل بالخدمة. البيانات جاهزة، والمفتاح بيتحط عند النشر.';
+    if (hint) hint.textContent = AI_URL
+      ? 'متصل — بيجاوب من بيانات المحل اللي على الجهاز.'
+      : 'بيجاوب دلوقتي من بيانات الجهاز نفسها. أول ما الخدمة تتوصل، بيرد عليها هي.';
   }
 
   /* اللي بيتبعت للموديل: ملخص صغير + الأصناف اللي سؤال الزبون/أسامة بيخصها */
@@ -2426,9 +2428,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
       paintChat();
     };
     if (!AI_URL) {
-      return setTimeout(function () {
-        done('Cube AI لسه مش متوصل بالخدمة. البيانات جاهزة على الجهاز (الأصناف، النواقص، العروض، مرات الطلب) وأول ما الرابط يتظبط هبدأ أجاوب منه.');
-      }, 400);
+      return setTimeout(function () { done(localAnswer(q)); }, 350);
     }
     var hist = CHAT.slice(-7, -1).map(function (m) { return { role: m.r === 'u' ? 'user' : 'assistant', content: m.t }; });
     fetch(AI_URL, {
@@ -2441,6 +2441,64 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
         else done('مش قادر أجاوب دلوقتي. ' + ((j && j.error) || ''));
       })
       .catch(function () { done('مش قادر أوصل للخدمة. اتأكد من النت وجرب تاني.'); });
+  }
+
+  /* إجابة من بيانات الجهاز نفسها — من غير موديل. بتحسب من الكتالوج والمخزن
+     والعروض ومرات الطلب، ومبتخترعش أي رقم. */
+  function localAnswer(q) {
+    var t = String(q || '');
+    var s = stats(), os = s.os, out = s.out;
+    var L = [];
+    var has = function (re) { return re.test(t); };
+
+    if (has(/ناقص|خلص|محتاج|اجيب|أجيب|نواقص/)) {
+      if (!out.length) return 'مفيش صنف معلم «خلص» دلوقتي. كل ' + s.items + ' صنف متسجلين موجودين.';
+      L.push(out.length === 1 ? 'التطبيق مأشّر إن صنف واحد خلص:' : 'التطبيق مأشّر إن ' + out.length + ' أصناف خلصوا:');
+      out.slice(0, 8).forEach(function (n) { L.push('• ' + n); });
+      if (out.length > 8) L.push('• و ' + (out.length - 8) + ' صنف كمان — شوف تاب المخزن ← «اللي خلص».');
+      L.push('دول اللي محتاجين تجيبوهم قبل أي حاجة.');
+      return L.join('\n');
+    }
+
+    if (has(/عرض|خصم|اعرض|أعرض/)) {
+      var cands = ITEMS.filter(function (it) { return it.price != null && it.price >= 50 && !isOut(it.id) && !offerOf(it.id); })
+        .sort(function (a, b) { return b.price - a.price; }).slice(0, 4);
+      if (!cands.length) return 'مفيش أصناف مناسبة أقترح عليها عرض دلوقتي (كل اللي سعره معقول عليه عرض أو ناقص).';
+      L.push('اقتراحي — خصم ١٥٪ على ٤ أصناف موجودة وسعرها عالي:');
+      cands.forEach(function (it) {
+        var np = Math.round(it.price * 0.85);
+        L.push('• ' + it.name + ': من ' + money(it.price) + ' لـ ' + money(np) + ' ج.م');
+      });
+      L.push('دي أعلى أصناف عندنا سعرًا ومش عليها عرض — الخصم عليها بيبان للزبون.');
+      return L.join('\n');
+    }
+
+    if (has(/واقف|بيتطلب|مش بيتطلب|مش بتتباع|حركة|مبيعات/)) {
+      var never = ITEMS.filter(function (it) { return !os.count[it.id]; });
+      L.push('مفيش عندي بيانات مبيعات — عندي بس عدد مرات الطلب من الكتابوج (' + s.orders + ' طلب اتفتح على واتساب).');
+      if (!s.orders) return L[0] + '\nلسه مفيش ولا طلب اتفتح من الكتابوج، فمش قادر أقول أي صنف واقف.';
+      L.push(never.length + ' صنف من ' + s.items + ' محدش حطهم في طلب خالص. أمثلة:');
+      never.slice(0, 6).forEach(function (it) { L.push('• ' + it.name + ' — ' + it.sec); });
+      return L.join('\n');
+    }
+
+    if (has(/لخص|حالة|ملخص|نظرة|المحل/)) {
+      L.push('حالة المحل من بيانات الجهاز:');
+      L.push('• ' + s.items + ' صنف في ' + s.sections + ' قسم.');
+      L.push('• ' + out.length + ' صنف مأشّر عليه خلص.');
+      L.push('• ' + s.offers.length + ' صنف عليه عرض.');
+      L.push('• ' + s.orders + ' طلب اتفتح على واتساب، و' + s.ordered + ' صنف اتطلبوا.');
+      var top = Object.keys(os.count).sort(function (a, b) { return os.count[b] - os.count[a]; }).slice(0, 3);
+      if (top.length) L.push('• أكتر حاجة بتتطلب: ' + top.map(function (id) { return (BYID[id] || {}).name; }).join('، ') + '.');
+      return L.join('\n');
+    }
+
+    L.push('بجاوب دلوقتي من بيانات الجهاز نفسها (من غير موديل). أقدر أقولك:');
+    L.push('• «ايه اللي ناقص؟» — الأصناف اللي معلم عليها خلص.');
+    L.push('• «اقترح عرض» — أصناف موجودة وسعرها عالي مع سعر خصم محسوب.');
+    L.push('• «اللي واقف» — اللي محدش حطهم في طلب.');
+    L.push('• «لخّصلي المحل» — أرقام المحل.');
+    return L.join('\n');
   }
 
   /* ----------------------------------------------------------- wiring */
