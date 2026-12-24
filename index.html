@@ -562,6 +562,10 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 .sync-badge.ok{border-color:var(--line);color:var(--gold-l);background:rgba(212,169,42,.08)}
 .sync-badge.bad{border-color:rgba(244,240,231,.28);color:var(--cream);background:rgba(255,255,255,.06)}
 
+/* ---------- hide Chrome's own clear X (we have our own) ---------- */
+input[type=search]::-webkit-search-cancel-button,
+input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+
 </style>
 </head>
 <body><header class="top">
@@ -3437,7 +3441,10 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderServices();
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
-    window.SC_REFRESH_CATALOG = function () { buildList(); renderCatalog(true); renderServices(); };
+    window.SC_REFRESH_CATALOG = function () {
+      buildList(); renderCatalog(true); renderServices();
+      if ($('#catCount')) $('#catCount').textContent = CATALOG.filter(function (x) { return !outOf(x.id); }).length;
+    };
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
@@ -6478,7 +6485,10 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderServices();
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
-    window.SC_REFRESH_CATALOG = function () { buildList(); renderCatalog(true); renderServices(); };
+    window.SC_REFRESH_CATALOG = function () {
+      buildList(); renderCatalog(true); renderServices();
+      if ($('#catCount')) $('#catCount').textContent = CATALOG.filter(function (x) { return !outOf(x.id); }).length;
+    };
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
