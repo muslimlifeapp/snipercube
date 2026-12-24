@@ -1,5 +1,5 @@
 name = "cube-ai"
-main = "worker/worker.js"
+main = "cube-ai-worker.js"
 compatibility_date = "2026-12-01"
 
 [ai]
