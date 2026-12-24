@@ -53,7 +53,7 @@ function cors(req) {
   return {
     'Access-Control-Allow-Origin': ok ? o : ALLOW_ORIGINS[0],
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Shop-Key',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   };
