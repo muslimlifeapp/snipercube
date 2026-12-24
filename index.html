@@ -2205,6 +2205,8 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode('shop');
     renderStock(); renderOffers(); paintAiStats();
     if (window.SALES) SALES.init();
+    var h = (location.hash || '').replace('#', '');
+    if (window.SC_GO) window.SC_GO(['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock');
   }
 
   function changePin() {
@@ -3214,6 +3216,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 
   /* ---------------------------------------------------------------- views */
   function go(v) {
+    if (!$('#v-' + v)) return;   /* متعملش شاشة فاضية لو الاسم غلط */
     ST.view = v;
     if (window.SC3) {
       if (v === 'catalog' && $('#list')) renderCatalog(true);
@@ -4891,6 +4894,8 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode('shop');
     renderStock(); renderOffers(); paintAiStats();
     if (window.SALES) SALES.init();
+    var h = (location.hash || '').replace('#', '');
+    if (window.SC_GO) window.SC_GO(['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock');
   }
 
   function changePin() {
@@ -6181,6 +6186,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 
   /* ---------------------------------------------------------------- views */
   function go(v) {
+    if (!$('#v-' + v)) return;   /* متعملش شاشة فاضية لو الاسم غلط */
     ST.view = v;
     if (window.SC3) {
       if (v === 'catalog' && $('#list')) renderCatalog(true);
