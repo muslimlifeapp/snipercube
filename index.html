@@ -574,7 +574,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
           <button class="btn ghost" data-go="catalog">كل الأقسام</button>
         </div>
       </div>
-      <button class="btn ghost hidden" id="more" style="margin:6px 0 20px;width:100%">عرض أصناف أكتر</button>
+      <button class="btn ghost hidden" id="more" style="margin:6px 0 20px;width:100%">اعرض أصناف أكتر</button>
       <div style="height:18px"></div>
     </div>
   </section>
@@ -592,7 +592,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
         <div class="empty-plate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M11 3.5H4.5v6.6l9.2 9.2a2 2 0 002.8 0l3.8-3.8a2 2 0 000-2.8z"/><circle cx="8" cy="7" r="1.3"/></svg></div>
         <h3>مفيش عروض دلوقتي</h3>
         <p>أول ما المحل ينزل عرض، هتلاقيه هنا.</p>
-        <div class="empty-acts"><button class="btn ghost" data-go="catalog">شوف الكتابوج</button></div>
+        <div class="empty-acts"><button class="btn ghost" data-go="catalog">شوف الكتالوج</button></div>
       </div>
       <div style="height:22px"></div>
     </div>
@@ -2078,7 +2078,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     var lines = cartLines();
     var max = 12;
     var shown = lines.slice(0, max);
-    var msg = 'أهلاً، عايز أطلب من كتابوج أسامة للإضاءة — SNIPER CUBE';
+    var msg = 'أهلاً، عايز أطلب من كتالوج أسامة للإضاءة — SNIPER CUBE';
     shown.forEach(function (l, i) {
       var o = offerOf(l.it.id);
       var p = o ? o.p : l.it.price;
@@ -2091,8 +2091,9 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     var t = cartTotal();
     msg += '\nالإجمالي: ' + money(t.total) + ' ج.م';
     if (t.open) msg += ' + ' + t.open + ' صنف سعره يتأكد مع المحل';
+    msg += '\nالاستلام: من المحل — حدائق الأهرام (مفيش توصيل)';
     msg += '\nالاسم: ' + (CUST.n || '');
-    msg += '\nالعنوان: ' + (CUST.a || '');
+    if (CUST.a) msg += '\nملاحظة: ' + CUST.a;
     return msg;
   }
 
@@ -2106,7 +2107,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     var w = window.open(url, '_blank');
     if (!w) location.href = url;
     closeSheet();
-    toast('الطلب اتفتح على واتساب — ابعت الرسالة وهتوصل للمحل');
+    toast('الطلب اتفتح على واتساب — ابعت الرسالة للمحل');
     paintCart(); paintAiStats();
   }
 
@@ -2114,7 +2115,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     var lines = cartLines();
     if (!lines.length) return toast('الطلب فاضي — ضيف أصناف الأول');
     var html = '<button class="x" data-close>✕</button><h2>الطلب</h2>' +
-      '<div class="sub">راجع الأصناف، وبعدين ابعت الطلب على واتساب المحل.</div>' +
+      '<div class="sub">راجع الأصناف، وبعدين ابعت الطلب على واتساب المحل — الاستلام من المحل.</div>' +
       '<div class="cart-list" id="cartList">';
     lines.forEach(function (l) {
       var o = offerOf(l.it.id);
@@ -2129,9 +2130,9 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     html += '</div>' +
       '<div class="cart-sum"><span>الإجمالي</span><b id="cartSum">' + money(cartTotal().total) + ' ج.م</b></div>' +
       '<div class="field"><label>اسمك (اختياري)</label><input id="cName" value="' + esc(CUST.n) + '" placeholder="اكتب اسمك"></div>' +
-      '<div class="field"><label>العنوان أو ملاحظة (اختياري)</label><input id="cAddr" value="' + esc(CUST.a) + '" placeholder="عنوان التوصيل أو ملاحظة"></div>' +
+      '<div class="field"><label>ملاحظة للمحل (اختياري)</label><input id="cAddr" value="' + esc(CUST.a) + '" placeholder="مثال: هاجي أستلم بعد المغرب"></div>' +
       '<button class="btn" id="btnSend" style="width:100%">ابعت الطلب على واتساب</button>' +
-      '<div class="note-mini">الطلب بيتبعت لرقم المحل ' + fmtPhone(ORDER_PHONE) + ' — الأسعار من الكتابوج، والتأكيد النهائي مع المحل.</div>';
+      '<div class="note-mini">الاستلام من المحل — مفيش توصيل. الطلب بيتبعت على واتساب المحل ' + fmtPhone(ORDER_PHONE) + '، والأسعار من الكتالوج والتأكيد النهائي مع المحل.</div>';
     openSheet(html);
     $('#cartList').onclick = function (e) {
       var b = e.target.closest('[data-q]');
@@ -2233,7 +2234,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
         var id = r.dataset.out;
         setOut(id, !isOut(id));
         renderStock(); paintAiStats();
-        toast(isOut(id) ? 'خلص — اختفى من الكتابوج' : 'رجع موجود');
+        toast(isOut(id) ? 'خلص — اختفى من الكتالوج' : 'رجع موجود');
       };
     });
   }
@@ -2452,18 +2453,18 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     var has = function (re) { return re.test(t); };
 
     if (has(/ناقص|خلص|محتاج|اجيب|أجيب|نواقص/)) {
-      if (!out.length) return 'مفيش صنف معلم «خلص» دلوقتي. كل ' + s.items + ' صنف متسجلين موجودين.';
+      if (!out.length) return 'مفيش صنف معلم «خلص» دلوقتي — كل ' + s.items + ' صنف متسجلين موجودين.';
       L.push(out.length === 1 ? 'التطبيق مأشّر إن صنف واحد خلص:' : 'التطبيق مأشّر إن ' + out.length + ' أصناف خلصوا:');
       out.slice(0, 8).forEach(function (n) { L.push('• ' + n); });
       if (out.length > 8) L.push('• و ' + (out.length - 8) + ' صنف كمان — شوف تاب المخزن ← «اللي خلص».');
-      L.push('دول اللي محتاجين تجيبوهم قبل أي حاجة.');
+      L.push('دول اللي محتاجين تجيبوهم من بره.');
       return L.join('\n');
     }
 
     if (has(/عرض|خصم|اعرض|أعرض/)) {
       var cands = ITEMS.filter(function (it) { return it.price != null && it.price >= 50 && !isOut(it.id) && !offerOf(it.id); })
         .sort(function (a, b) { return b.price - a.price; }).slice(0, 4);
-      if (!cands.length) return 'مفيش أصناف مناسبة أقترح عليها عرض دلوقتي (كل اللي سعره معقول عليه عرض أو ناقص).';
+      if (!cands.length) return 'مفيش أصناف مناسبة أقترح عليها عرض دلوقتي — الأصناف اللي سعرها مناسب عليها عرض خلاص، أو ناقصة.';
       L.push('اقتراحي — خصم ١٥٪ على ٤ أصناف موجودة وسعرها عالي:');
       cands.forEach(function (it) {
         var np = Math.round(it.price * 0.85);
@@ -2475,8 +2476,8 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 
     if (has(/واقف|بيتطلب|مش بيتطلب|مش بتتباع|حركة|مبيعات/)) {
       var never = ITEMS.filter(function (it) { return !os.count[it.id]; });
-      L.push('مفيش عندي بيانات مبيعات — عندي بس عدد مرات الطلب من الكتابوج (' + s.orders + ' طلب اتفتح على واتساب).');
-      if (!s.orders) return L[0] + '\nلسه مفيش ولا طلب اتفتح من الكتابوج، فمش قادر أقول أي صنف واقف.';
+      L.push('مفيش عندي بيانات مبيعات — عندي بس عدد مرات الطلب من الكتالوج (' + s.orders + ' طلب اتفتح على واتساب).');
+      if (!s.orders) return L[0] + '\nلسه مفيش ولا طلب اتفتح من الكتالوج، فمش قادر أقول أي صنف واقف.';
       L.push(never.length + ' صنف من ' + s.items + ' محدش حطهم في طلب خالص. أمثلة:');
       never.slice(0, 6).forEach(function (it) { L.push('• ' + it.name + ' — ' + it.sec); });
       return L.join('\n');
@@ -2889,7 +2890,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
         (p.was ? '<s>' + esc(p.was) + '</s>' : '') +
         (out ? '<span class="pill out">ناقص</span>' : '') +
       '</div>' +
-      (out ? '<div class="note-mini">الصنف معلم ناقص — مش بيظهر في الكتابوج للزبون.</div>' : '') +
+      (out ? '<div class="note-mini">الصنف معلم ناقص — مش بيظهر في الكتالوج للزبون.</div>' : '') +
       '<div class="sheet-cta">' +
         '<button class="btn" id="shAdd"' + (out ? ' disabled' : '') + '>أضف للطلب</button>' +
       '</div>';
