@@ -3342,6 +3342,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 
   /* ---------------------------------------------------------------- views */
   function go(v) {
+    if (!$('#v-' + v)) return;   /* متعملش شاشة فاضية لو الاسم غلط */
     ST.view = v;
     if (window.SC3) {
       if (v === 'catalog' && $('#list')) renderCatalog(true);
@@ -6311,6 +6312,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 
   /* ---------------------------------------------------------------- views */
   function go(v) {
+    if (!$('#v-' + v)) return;   /* متعملش شاشة فاضية لو الاسم غلط */
     ST.view = v;
     if (window.SC3) {
       if (v === 'catalog' && $('#list')) renderCatalog(true);
