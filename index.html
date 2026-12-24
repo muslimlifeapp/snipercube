@@ -553,6 +553,15 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
 .num-row b{color:var(--gold-l);font-weight:700;flex:none}
 @media (min-width:820px){ .num-cards{grid-template-columns:repeat(4,1fr)} }
 
+/* ---------- sync badge ---------- */
+.sync-badge{
+  display:inline-flex;align-items:center;gap:6px;margin-top:var(--s2);
+  padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:700;
+  border:1px solid var(--line2);color:var(--mut);background:rgba(255,255,255,.03);
+}
+.sync-badge.ok{border-color:var(--line);color:var(--gold-l);background:rgba(212,169,42,.08)}
+.sync-badge.bad{border-color:rgba(244,240,231,.28);color:var(--cream);background:rgba(255,255,255,.06)}
+
 </style>
 </head>
 <body><header class="top">
@@ -1870,6 +1879,59 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   var PIN = rd(K.pin, null);
   var MODE = 'customer';
 
+  /* ---------- shared state on the Worker ----------
+     المخزون والعروض بيتحفظوا على السيرفر عشان الزبون على أي جهاز يشوفهم.
+     القراءة مفتوحة، والكتابة محتاجة هاش الرقم السري. */
+  var AI_BASE = AI_URL ? AI_URL.replace(/\/ask$/, '') : '';
+  var STATE_URL = AI_BASE ? AI_BASE + '/state' : '';
+  var pushT = null, pushing = false, unsaved = false;
+
+  function pushState() {
+    if (!STATE_URL) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(doPush, 500);
+  }
+  function doPush() {
+    if (!STATE_URL || pushing) return;
+    pushing = true;
+    fetch(STATE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shop-Key': PIN || '' },
+      body: JSON.stringify({ stock: STOCK, offers: OFFERS })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function () {
+      pushing = false;
+      if (unsaved) { unsaved = false; toast('اتحفظ على السيرفر'); }
+      var b = $('#syncBadge'); if (b) { b.textContent = 'محفوظ على السيرفر'; b.className = 'sync-badge ok'; }
+    }).catch(function () {
+      pushing = false; unsaved = true;
+      var b = $('#syncBadge'); if (b) { b.textContent = 'مش محفوظ على السيرفر — بجرب تاني'; b.className = 'sync-badge bad'; }
+      toast('مش قادر أحفظ على السيرفر — المشكلة في النت');
+      clearTimeout(pushT);
+      pushT = setTimeout(doPush, 6000);
+    });
+  }
+
+  function pullState(then) {
+    if (!STATE_URL) { if (then) then(false); return; }
+    fetch(STATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.stock) { if (then) then(false); return; }
+        STOCK = j.stock || {};
+        OFFERS = j.offers || {};
+        wr(K.stock, STOCK); wr(K.offers, OFFERS);
+        if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
+        renderStock(); renderOffers(); paintAiStats();
+        var b = $('#syncBadge');
+        if (b) { b.textContent = 'متزامن مع السيرفر'; b.className = 'sync-badge ok'; }
+        if (then) then(true);
+      })
+      .catch(function () { if (then) then(false); });
+  }
+
   function saveStock() { wr(K.stock, STOCK); }
   function saveOffers() { wr(K.offers, OFFERS); }
   function saveCart() { wr(K.cart, CART); }
@@ -1879,6 +1941,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   function setOut(id, on) {
     if (on) STOCK[id] = 1; else delete STOCK[id];
     saveStock();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
   }
   function setOffer(id, price, label) {
@@ -1888,11 +1951,13 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     if (!isFinite(p) || p <= 0 || p >= it.price) { delete OFFERS[id]; saveOffers(); return null; }
     OFFERS[id] = { p: p, l: label || 'خصم' };
     saveOffers();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
     return OFFERS[id];
   }
   function clearOffer(id) {
     delete OFFERS[id]; saveOffers();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
   }
 
@@ -2466,6 +2531,10 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   }
 
   function bind() {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) pullState();
+    });
+    window.addEventListener('focus', function () { pullState(); });
     var cartBar = $('#cartBar');
     if (cartBar) cartBar.onclick = function (e) { if (!e.target.closest('[data-send]')) openCart(); else openCart(); };
 
@@ -2515,12 +2584,14 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode(shopPage ? 'shop' : 'customer');
     if (shopPage) {
       bind();
+      pullState();
       gate();
       if ($('#lockGo')) $('#lockGo').onclick = tryGate;
       if ($('#lockPin')) $('#lockPin').onkeydown = function (e) { if (e.key === 'Enter') tryGate(); };
       if ($('#lockReset')) $('#lockReset').onclick = resetAll;
       return;
     }
+    pullState();
     paintCart();
     renderOffers();
     renderStock();
@@ -2537,7 +2608,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode: setMode, mode: function () { return MODE; }, ask: ask, paintAiStats: paintAiStats,
     cartLines: cartLines, clearCart: clearCart, changePin: changePin, gate: gate, resetAll: resetAll,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, esc: esc, money: money,
-    orderStats: orderStats, offerItems: offerItems
+    orderStats: orderStats, offerItems: offerItems, pullState: pullState, pushState: pushState
   };
 })();
 
@@ -3366,6 +3437,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderServices();
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
+    window.SC_REFRESH_CATALOG = function () { buildList(); renderCatalog(true); renderServices(); };
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
@@ -4567,6 +4639,59 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   var PIN = rd(K.pin, null);
   var MODE = 'customer';
 
+  /* ---------- shared state on the Worker ----------
+     المخزون والعروض بيتحفظوا على السيرفر عشان الزبون على أي جهاز يشوفهم.
+     القراءة مفتوحة، والكتابة محتاجة هاش الرقم السري. */
+  var AI_BASE = AI_URL ? AI_URL.replace(/\/ask$/, '') : '';
+  var STATE_URL = AI_BASE ? AI_BASE + '/state' : '';
+  var pushT = null, pushing = false, unsaved = false;
+
+  function pushState() {
+    if (!STATE_URL) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(doPush, 500);
+  }
+  function doPush() {
+    if (!STATE_URL || pushing) return;
+    pushing = true;
+    fetch(STATE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shop-Key': PIN || '' },
+      body: JSON.stringify({ stock: STOCK, offers: OFFERS })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function () {
+      pushing = false;
+      if (unsaved) { unsaved = false; toast('اتحفظ على السيرفر'); }
+      var b = $('#syncBadge'); if (b) { b.textContent = 'محفوظ على السيرفر'; b.className = 'sync-badge ok'; }
+    }).catch(function () {
+      pushing = false; unsaved = true;
+      var b = $('#syncBadge'); if (b) { b.textContent = 'مش محفوظ على السيرفر — بجرب تاني'; b.className = 'sync-badge bad'; }
+      toast('مش قادر أحفظ على السيرفر — المشكلة في النت');
+      clearTimeout(pushT);
+      pushT = setTimeout(doPush, 6000);
+    });
+  }
+
+  function pullState(then) {
+    if (!STATE_URL) { if (then) then(false); return; }
+    fetch(STATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.stock) { if (then) then(false); return; }
+        STOCK = j.stock || {};
+        OFFERS = j.offers || {};
+        wr(K.stock, STOCK); wr(K.offers, OFFERS);
+        if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
+        renderStock(); renderOffers(); paintAiStats();
+        var b = $('#syncBadge');
+        if (b) { b.textContent = 'متزامن مع السيرفر'; b.className = 'sync-badge ok'; }
+        if (then) then(true);
+      })
+      .catch(function () { if (then) then(false); });
+  }
+
   function saveStock() { wr(K.stock, STOCK); }
   function saveOffers() { wr(K.offers, OFFERS); }
   function saveCart() { wr(K.cart, CART); }
@@ -4576,6 +4701,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   function setOut(id, on) {
     if (on) STOCK[id] = 1; else delete STOCK[id];
     saveStock();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
   }
   function setOffer(id, price, label) {
@@ -4585,11 +4711,13 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     if (!isFinite(p) || p <= 0 || p >= it.price) { delete OFFERS[id]; saveOffers(); return null; }
     OFFERS[id] = { p: p, l: label || 'خصم' };
     saveOffers();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
     return OFFERS[id];
   }
   function clearOffer(id) {
     delete OFFERS[id]; saveOffers();
+    pushState();
     if (window.SC_REFRESH_CATALOG) window.SC_REFRESH_CATALOG();
   }
 
@@ -5163,6 +5291,10 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
   }
 
   function bind() {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) pullState();
+    });
+    window.addEventListener('focus', function () { pullState(); });
     var cartBar = $('#cartBar');
     if (cartBar) cartBar.onclick = function (e) { if (!e.target.closest('[data-send]')) openCart(); else openCart(); };
 
@@ -5212,12 +5344,14 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode(shopPage ? 'shop' : 'customer');
     if (shopPage) {
       bind();
+      pullState();
       gate();
       if ($('#lockGo')) $('#lockGo').onclick = tryGate;
       if ($('#lockPin')) $('#lockPin').onkeydown = function (e) { if (e.key === 'Enter') tryGate(); };
       if ($('#lockReset')) $('#lockReset').onclick = resetAll;
       return;
     }
+    pullState();
     paintCart();
     renderOffers();
     renderStock();
@@ -5234,7 +5368,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode: setMode, mode: function () { return MODE; }, ask: ask, paintAiStats: paintAiStats,
     cartLines: cartLines, clearCart: clearCart, changePin: changePin, gate: gate, resetAll: resetAll,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, esc: esc, money: money,
-    orderStats: orderStats, offerItems: offerItems
+    orderStats: orderStats, offerItems: offerItems, pullState: pullState, pushState: pushState
   };
 })();
 
@@ -6344,6 +6478,7 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderServices();
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
+    window.SC_REFRESH_CATALOG = function () { buildList(); renderCatalog(true); renderServices(); };
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
