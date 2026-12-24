@@ -5,5 +5,9 @@ compatibility_date = "2026-12-01"
 [ai]
 binding = "AI"
 
+[[kv_namespaces]]
+binding = "STATE"
+id = "064985acc32b4d4994e3dea19f0ef902"
+
 [observability]
 enabled = true

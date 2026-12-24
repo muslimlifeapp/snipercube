@@ -20,6 +20,33 @@ const SYS = `انت «Cube AI»، مساعد محل أسامة للإضاءة (S
 8) لو لسه مفيش ولا طلب اتفتح، قول «لسه مفيش طلبات اتفتحت من الكتالوج» في سطر واحد وسيبك من الكلام عن الأصناف الواقفة.
 9) متكررش نفس الجملة مرتين في نفس الرد.`;
 
+
+/* ---------------- shared shop state (stock + offers) ----------------
+   GET  /state            -> {stock:{id:1}, offers:{id:{p,l}}, updated_at}
+   POST /state  X-Shop-Key: <sha256 of the shop PIN>
+   أول كتابة بتثبّت المفتاح؛ أي كتابة بعده لازم تكون بنفس الرقم السري. */
+async function readState(env) {
+  const raw = await env.STATE.get('shop_state');
+  if (!raw) return { stock: {}, offers: {}, updated_at: 0 };
+  try { return JSON.parse(raw); } catch (e) { return { stock: {}, offers: {}, updated_at: 0 }; }
+}
+async function writeState(env, body) {
+  const clean = { stock: {}, offers: {}, updated_at: Date.now() };
+  const st = (body && body.stock) || {};
+  Object.keys(st).slice(0, 2000).forEach(function (k) {
+    if (/^[a-z0-9]{3,20}$/i.test(k) && st[k]) clean.stock[k] = 1;
+  });
+  const of = (body && body.offers) || {};
+  Object.keys(of).slice(0, 2000).forEach(function (k) {
+    const v = of[k];
+    if (!/^[a-z0-9]{3,20}$/i.test(k) || !v) return;
+    const p = Number(v.p);
+    if (isFinite(p) && p > 0) clean.offers[k] = { p: Math.round(p * 100) / 100, l: String(v.l || 'خصم').slice(0, 24) };
+  });
+  await env.STATE.put('shop_state', JSON.stringify(clean));
+  return clean;
+}
+
 function cors(req) {
   const o = req.headers.get('Origin') || '';
   const ok = ALLOW_ORIGINS.includes(o);
@@ -56,6 +83,28 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (url.pathname === '/health') return json({ ok: true, model: MODEL }, h);
+
+    if (url.pathname === '/state') {
+      if (!env.STATE) return json({ error: 'no state binding' }, h, 500);
+      if (req.method === 'GET') {
+        const st = await readState(env);
+        return new Response(JSON.stringify(st), {
+          headers: Object.assign({}, h, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+        });
+      }
+      if (req.method === 'POST') {
+        const key = (req.headers.get('X-Shop-Key') || '').trim();
+        if (!/^[a-f0-9]{64}$/.test(key)) return json({ error: 'missing shop key' }, h, 401);
+        const stored = await env.STATE.get('shop_key');
+        if (stored && stored !== key) return json({ error: 'wrong shop key' }, h, 403);
+        let body;
+        try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, h, 400); }
+        if (!stored) await env.STATE.put('shop_key', key);
+        const clean = await writeState(env, body);
+        return json({ ok: true, saved: { stock: Object.keys(clean.stock).length, offers: Object.keys(clean.offers).length }, updated_at: clean.updated_at }, h);
+      }
+      return json({ error: 'method' }, h, 405);
+    }
     if (url.pathname !== '/ask' || req.method !== 'POST') return json({ error: 'not found' }, h, 404);
 
     let body;
