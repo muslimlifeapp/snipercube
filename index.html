@@ -2871,8 +2871,13 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance
   function renderChips() {
     var el = $('#chips');
     var counts = {};
-    CATALOG.forEach(function (i) { counts[i.sec] = (counts[i.sec] || 0) + 1; });
-    var h = '<button class="chip' + (ST.sec === 'all' ? ' on' : '') + '" data-sec="all">كل الأقسام <i>' + CATALOG.length + '</i></button>';
+    var avail = 0;
+    CATALOG.forEach(function (i) {
+      if (outOf(i.id)) return;
+      avail++;
+      counts[i.sec] = (counts[i.sec] || 0) + 1;
+    });
+    var h = '<button class="chip' + (ST.sec === 'all' ? ' on' : '') + '" data-sec="all">كل الأقسام <i>' + avail + '</i></button>';
     SECTIONS.forEach(function (s) {
       if (s === 'خدمات سنيبر') return;
       h += '<button class="chip' + (ST.sec === s ? ' on' : '') + '" data-sec="' + esc(s) + '">' + esc(s) + ' <i>' + (counts[s] || 0) + '</i></button>';
@@ -3442,7 +3447,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
     window.SC_REFRESH_CATALOG = function () {
-      buildList(); renderCatalog(true); renderServices();
+      buildList(); renderChips(); renderCatalog(true); renderServices();
       if ($('#catCount')) $('#catCount').textContent = CATALOG.filter(function (x) { return !outOf(x.id); }).length;
     };
     initStore().then(function () { renderCatalog(true); });
@@ -5915,8 +5920,13 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance
   function renderChips() {
     var el = $('#chips');
     var counts = {};
-    CATALOG.forEach(function (i) { counts[i.sec] = (counts[i.sec] || 0) + 1; });
-    var h = '<button class="chip' + (ST.sec === 'all' ? ' on' : '') + '" data-sec="all">كل الأقسام <i>' + CATALOG.length + '</i></button>';
+    var avail = 0;
+    CATALOG.forEach(function (i) {
+      if (outOf(i.id)) return;
+      avail++;
+      counts[i.sec] = (counts[i.sec] || 0) + 1;
+    });
+    var h = '<button class="chip' + (ST.sec === 'all' ? ' on' : '') + '" data-sec="all">كل الأقسام <i>' + avail + '</i></button>';
     SECTIONS.forEach(function (s) {
       if (s === 'خدمات سنيبر') return;
       h += '<button class="chip' + (ST.sec === s ? ' on' : '') + '" data-sec="' + esc(s) + '">' + esc(s) + ' <i>' + (counts[s] || 0) + '</i></button>';
@@ -6486,7 +6496,7 @@ input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance
     if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
     if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
     window.SC_REFRESH_CATALOG = function () {
-      buildList(); renderCatalog(true); renderServices();
+      buildList(); renderChips(); renderCatalog(true); renderServices();
       if ($('#catCount')) $('#catCount').textContent = CATALOG.filter(function (x) { return !outOf(x.id); }).length;
     };
     initStore().then(function () { renderCatalog(true); });
