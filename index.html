@@ -2205,8 +2205,14 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode('shop');
     renderStock(); renderOffers(); paintAiStats();
     if (window.SALES) SALES.init();
+    /* v5-stock-on: نعرض شاشة المخزن مباشرة بعد القفل */
     var h = (location.hash || '').replace('#', '');
-    if (window.SC_GO) window.SC_GO(['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock');
+    var want = ['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock';
+    var views = document.querySelectorAll('.view');
+    for (var k = 0; k < views.length; k++) views[k].classList.toggle('on', views[k].id === 'v-' + want);
+    var navs = document.querySelectorAll('.nav button, .nav-top button');
+    for (var n = 0; n < navs.length; n++) navs[n].classList.toggle('on', navs[n].dataset.go === want);
+    if (window.SC_GO) window.SC_GO(want);
   }
 
   function changePin() {
@@ -3358,6 +3364,8 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderChips();
     renderCatalog(true);
     renderServices();
+    if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
+    if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
@@ -4894,8 +4902,14 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     setMode('shop');
     renderStock(); renderOffers(); paintAiStats();
     if (window.SALES) SALES.init();
+    /* v5-stock-on: نعرض شاشة المخزن مباشرة بعد القفل */
     var h = (location.hash || '').replace('#', '');
-    if (window.SC_GO) window.SC_GO(['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock');
+    var want = ['stock', 'numbers', 'offers', 'ads', 'ai', 'settings'].indexOf(h) >= 0 ? h : 'stock';
+    var views = document.querySelectorAll('.view');
+    for (var k = 0; k < views.length; k++) views[k].classList.toggle('on', views[k].id === 'v-' + want);
+    var navs = document.querySelectorAll('.nav button, .nav-top button');
+    for (var n = 0; n < navs.length; n++) navs[n].classList.toggle('on', navs[n].dataset.go === want);
+    if (window.SC_GO) window.SC_GO(want);
   }
 
   function changePin() {
@@ -6328,6 +6342,8 @@ body.has-cart #toast{bottom:calc(var(--nav-h) + 86px)}
     renderChips();
     renderCatalog(true);
     renderServices();
+    if ($('#catCount')) $('#catCount').textContent = CATALOG.length;
+    if ($('#secCount')) $('#secCount').textContent = SECTIONS.filter(function (x) { return x !== 'خدمات سنيبر'; }).length;
     initStore().then(function () { renderCatalog(true); });
     loadMark();
     if (window.SC3) { SC3.init(); renderCatalog(true); }
